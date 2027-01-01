@@ -15,6 +15,11 @@ class DefinitionService
         $this->db = $db;
     }
 
+    public function isValidType(string $type): bool
+    {
+        return $this->db->definition()->isValidType($type);
+    }
+
     public function updateTable(ReflectedTable $table, /* object */ $changes): bool
     {
         $newTable = ReflectedTable::fromJson((object) array_merge((array) $table->jsonSerialize(), (array) $changes));

@@ -670,6 +670,10 @@ namespace Tqdev\PhpCrudApi\Column {
         {
             $this->db = $db;
         }
+        public function isValidType(string $type): bool
+        {
+            return $this->db->definition()->isValidType($type);
+        }
         public function updateTable(
             ReflectedTable $table,
             /* object */
@@ -1630,6 +1634,22 @@ namespace Tqdev\PhpCrudApi\Controller {
             $this->reflection = $reflection;
             $this->definition = $definition;
         }
+        private function validateColumns(string $tableName, array $columns)
+        {
+            $details = array();
+            foreach ($columns as $column) {
+                $column = (object) $column;
+                $type = isset($column->type) ? $column->type : '';
+                if (!is_string($type) || !$this->definition->isValidType($type)) {
+                    $columnName = isset($column->alias) ? $column->alias : (isset($column->name) ? $column->name : '');
+                    $details[is_scalar($columnName) ? (string) $columnName : ''] = 'invalid type';
+                }
+            }
+            if (count($details) > 0) {
+                return $this->responder->error(ErrorCode::INPUT_VALIDATION_FAILED, $tableName, $details);
+            }
+            return null;
+        }
         public function getDatabase(ServerRequestInterface $request): ResponseInterface
         {
             $tables = [];
@@ -1687,6 +1707,11 @@ namespace Tqdev\PhpCrudApi\Controller {
                 return $this->responder->error(ErrorCode::COLUMN_NOT_FOUND, $columnName);
             }
             $column = $table->getColumn($columnName);
+            $newColumn = array_merge((array) $column->jsonSerialize(), (array) $request->getParsedBody());
+            $response = $this->validateColumns($tableName, [$newColumn]);
+            if ($response !== null) {
+                return $response;
+            }
             $success = $this->definition->updateColumn($table, $column, $request->getParsedBody());
             if ($success) {
                 $this->reflection->refreshTable($tableName);
@@ -1695,9 +1720,15 @@ namespace Tqdev\PhpCrudApi\Controller {
         }
         public function addTable(ServerRequestInterface $request): ResponseInterface
         {
-            $tableName = ((object) $request->getParsedBody())->name;
+            $newTable = (object) $request->getParsedBody();
+            $tableName = $newTable->name;
             if ($this->reflection->hasTable($tableName)) {
                 return $this->responder->error(ErrorCode::TABLE_ALREADY_EXISTS, $tableName);
+            }
+            $newColumns = isset($newTable->columns) && is_array($newTable->columns) ? $newTable->columns : [];
+            $response = $this->validateColumns($tableName, $newColumns);
+            if ($response !== null) {
+                return $response;
             }
             $success = $this->definition->addTable($request->getParsedBody());
             if ($success) {
@@ -1715,6 +1746,10 @@ namespace Tqdev\PhpCrudApi\Controller {
             $table = $this->reflection->getTable($tableName);
             if ($table->hasColumn($columnName)) {
                 return $this->responder->error(ErrorCode::COLUMN_ALREADY_EXISTS, $columnName);
+            }
+            $response = $this->validateColumns($tableName, [$request->getParsedBody()]);
+            if ($response !== null) {
+                return $response;
             }
             $success = $this->definition->addColumn($table, $request->getParsedBody());
             if ($success) {
@@ -3061,6 +3096,10 @@ namespace Tqdev\PhpCrudApi\Database {
         {
             return '"' . str_replace('"', '', $identifier) . '"';
         }
+        public function isValidType(string $type): bool
+        {
+            return $this->typeConverter->isValid($type);
+        }
         public function getColumnType(ReflectedColumn $column, bool $update): string
         {
             if ($this->driver == 'pgsql' && !$update && $column->getPk() && $this->canAutoIncrement($column)) {
@@ -3938,9 +3977,17 @@ namespace Tqdev\PhpCrudApi\Database {
             }
             return $jdbcType;
         }
+        public function isValid(string $type): bool
+        {
+            return isset($this->valid[strtolower($type)]);
+        }
         public function fromJdbc(string $type): string
         {
             $jdbcType = strtolower($type);
+            if (!isset($this->valid[$jdbcType])) {
+                // the result ends up in a DDL statement, so never pass on an unknown type
+                throw new \InvalidArgumentException("Unsupported type '{$jdbcType}' for driver '{$this->driver}'");
+            }
             if (isset($this->fromJdbc[$this->driver][$jdbcType])) {
                 $jdbcType = $this->fromJdbc[$this->driver][$jdbcType];
             }

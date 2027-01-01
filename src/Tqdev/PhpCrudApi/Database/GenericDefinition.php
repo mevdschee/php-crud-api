@@ -26,6 +26,11 @@ class GenericDefinition
         return '"' . str_replace('"', '', $identifier) . '"';
     }
 
+    public function isValidType(string $type): bool
+    {
+        return $this->typeConverter->isValid($type);
+    }
+
     public function getColumnType(ReflectedColumn $column, bool $update): string
     {
         if ($this->driver == 'pgsql' && !$update && $column->getPk() && $this->canAutoIncrement($column)) {

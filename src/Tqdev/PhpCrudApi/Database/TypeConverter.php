@@ -212,9 +212,18 @@ class TypeConverter
         return $jdbcType;
     }
 
+    public function isValid(string $type): bool
+    {
+        return isset($this->valid[strtolower($type)]);
+    }
+
     public function fromJdbc(string $type): string
     {
         $jdbcType = strtolower($type);
+        if (!isset($this->valid[$jdbcType])) {
+            // the result ends up in a DDL statement, so never pass on an unknown type
+            throw new \InvalidArgumentException("Unsupported type '$jdbcType' for driver '$this->driver'");
+        }
         if (isset($this->fromJdbc[$this->driver][$jdbcType])) {
             $jdbcType = $this->fromJdbc[$this->driver][$jdbcType];
         }

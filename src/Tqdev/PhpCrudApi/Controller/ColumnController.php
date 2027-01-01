@@ -32,6 +32,23 @@ class ColumnController
         $this->definition = $definition;
     }
 
+    private function validateColumns(string $tableName, array $columns) /*: ?ResponseInterface*/
+    {
+        $details = array();
+        foreach ($columns as $column) {
+            $column = (object) $column;
+            $type = isset($column->type) ? $column->type : '';
+            if (!is_string($type) || !$this->definition->isValidType($type)) {
+                $columnName = isset($column->alias) ? $column->alias : (isset($column->name) ? $column->name : '');
+                $details[is_scalar($columnName) ? (string) $columnName : ''] = 'invalid type';
+            }
+        }
+        if (count($details) > 0) {
+            return $this->responder->error(ErrorCode::INPUT_VALIDATION_FAILED, $tableName, $details);
+        }
+        return null;
+    }
+
     public function getDatabase(ServerRequestInterface $request): ResponseInterface
     {
         $tables = [];
@@ -93,6 +110,11 @@ class ColumnController
             return $this->responder->error(ErrorCode::COLUMN_NOT_FOUND, $columnName);
         }
         $column = $table->getColumn($columnName);
+        $newColumn = array_merge((array) $column->jsonSerialize(), (array) $request->getParsedBody());
+        $response = $this->validateColumns($tableName, [$newColumn]);
+        if ($response !== null) {
+            return $response;
+        }
         $success = $this->definition->updateColumn($table, $column, $request->getParsedBody());
         if ($success) {
             $this->reflection->refreshTable($tableName);
@@ -102,9 +124,15 @@ class ColumnController
 
     public function addTable(ServerRequestInterface $request): ResponseInterface
     {
-        $tableName = ((object) $request->getParsedBody())->name;
+        $newTable = (object) $request->getParsedBody();
+        $tableName = $newTable->name;
         if ($this->reflection->hasTable($tableName)) {
             return $this->responder->error(ErrorCode::TABLE_ALREADY_EXISTS, $tableName);
+        }
+        $newColumns = isset($newTable->columns) && is_array($newTable->columns) ? $newTable->columns : [];
+        $response = $this->validateColumns($tableName, $newColumns);
+        if ($response !== null) {
+            return $response;
         }
         $success = $this->definition->addTable($request->getParsedBody());
         if ($success) {
@@ -123,6 +151,10 @@ class ColumnController
         $table = $this->reflection->getTable($tableName);
         if ($table->hasColumn($columnName)) {
             return $this->responder->error(ErrorCode::COLUMN_ALREADY_EXISTS, $columnName);
+        }
+        $response = $this->validateColumns($tableName, [$request->getParsedBody()]);
+        if ($response !== null) {
+            return $response;
         }
         $success = $this->definition->addColumn($table, $request->getParsedBody());
         if ($success) {

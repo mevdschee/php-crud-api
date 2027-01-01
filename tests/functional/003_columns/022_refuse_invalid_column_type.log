@@ -1,0 +1,46 @@
+===
+PUT /columns/barcodes/hex
+
+{"type":"varchar(255); DROP TABLE nopk; -- "}
+===
+422
+Content-Type: application/json; charset=utf-8
+Content-Length: 97
+
+{"code":1013,"message":"Input validation failed for 'barcodes'","details":{"hex":"invalid type"}}
+===
+POST /columns/barcodes
+
+{"name":"evil","type":"integer; DROP TABLE nopk; -- "}
+===
+422
+Content-Type: application/json; charset=utf-8
+Content-Length: 98
+
+{"code":1013,"message":"Input validation failed for 'barcodes'","details":{"evil":"invalid type"}}
+===
+POST /columns
+
+{"name":"evil","type":"table","columns":[{"name":"id","type":"integer","pk":true},{"name":"name","type":"integer); DROP TABLE nopk; -- "}]}
+===
+422
+Content-Type: application/json; charset=utf-8
+Content-Length: 94
+
+{"code":1013,"message":"Input validation failed for 'evil'","details":{"name":"invalid type"}}
+===
+GET /columns/nopk
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 85
+
+{"name":"nopk","type":"table","columns":[{"name":"id","type":"varchar","length":36}]}
+===
+GET /columns/barcodes/hex
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 44
+
+{"name":"hex","type":"varchar","length":255}
