@@ -997,7 +997,8 @@ namespace Tqdev\PhpCrudApi\Column\Reflection {
         public function serialize()
         {
             $json = ['name' => $this->realName, 'alias' => $this->name != $this->realName ? $this->name : null, 'type' => $this->type, 'length' => $this->length, 'precision' => $this->precision, 'scale' => $this->scale, 'nullable' => $this->nullable, 'pk' => $this->pk, 'fk' => $this->fk];
-            return array_filter($json);
+            // leave out what is not set, but never the name (as it may be '0')
+            return ['name' => $this->realName] + array_filter($json);
         }
         #[\ReturnTypeWillChange]
         public function jsonSerialize()
@@ -1231,7 +1232,8 @@ namespace Tqdev\PhpCrudApi\Column\Reflection {
         public function serialize()
         {
             $json = ['name' => $this->realName, 'alias' => $this->name != $this->realName ? $this->name : null, 'type' => $this->type, 'columns' => array_values($this->columns)];
-            return array_filter($json);
+            // leave out what is not set, but never the name (as it may be '0')
+            return ['name' => $this->realName] + array_filter($json);
         }
         #[\ReturnTypeWillChange]
         public function jsonSerialize()
@@ -8602,6 +8604,10 @@ namespace Tqdev\PhpCrudApi\Record\Document {
                     $message = $debug ? $exception->getMessage() : 'PDOException occurred (enable debug mode)';
                     $document = new ErrorDocument(new ErrorCode(ErrorCode::ERROR_NOT_FOUND), $message, null);
                 }
+            } elseif ($exception instanceof \Error) {
+                // the message of a PHP error may hold the path of a file
+                $message = $debug ? $exception->getMessage() : get_class($exception) . ' occurred (enable debug mode)';
+                $document = new ErrorDocument(new ErrorCode(ErrorCode::ERROR_NOT_FOUND), $message, null);
             }
             return $document;
         }
