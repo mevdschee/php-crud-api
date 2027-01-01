@@ -65,6 +65,10 @@ class ErrorDocument implements \JsonSerializable
                 $message = $debug ? $exception->getMessage() : 'PDOException occurred (enable debug mode)';
                 $document = new ErrorDocument(new ErrorCode(ErrorCode::ERROR_NOT_FOUND), $message, null);
             }
+        } elseif ($exception instanceof \Error) {
+            // the message of a PHP error may hold the path of a file
+            $message = $debug ? $exception->getMessage() : get_class($exception) . ' occurred (enable debug mode)';
+            $document = new ErrorDocument(new ErrorCode(ErrorCode::ERROR_NOT_FOUND), $message, null);
         }
         return $document;
     }
