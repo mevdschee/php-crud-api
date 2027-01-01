@@ -169,7 +169,8 @@ class ReflectedTable implements \JsonSerializable
             'type' => $this->type,
             'columns' => array_values($this->columns),
         ];
-        return array_filter($json);
+        // leave out what is not set, but never the name (as it may be '0')
+        return ['name' => $this->realName] + array_filter($json);
     }
 
     #[\ReturnTypeWillChange]

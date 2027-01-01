@@ -1,0 +1,60 @@
+===
+POST /columns
+
+{"name":"0","type":"table","columns":[{"name":"id","type":"integer","pk":true},{"name":"0","type":"varchar","length":255}]}
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 4
+
+true
+===
+GET /columns/0
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 123
+
+{"name":"0","type":"table","columns":[{"name":"id","type":"integer","pk":true},{"name":"0","type":"varchar","length":255}]}
+===
+GET /columns/0
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 123
+
+{"name":"0","type":"table","columns":[{"name":"id","type":"integer","pk":true},{"name":"0","type":"varchar","length":255}]}
+===
+GET /columns/0/0
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 42
+
+{"name":"0","type":"varchar","length":255}
+===
+POST /records/0
+
+{"0":"zero"}
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 1
+
+1
+===
+GET /records/0/1
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 19
+
+{"id":1,"0":"zero"}
+===
+DELETE /columns/0
+===
+200
+Content-Type: application/json; charset=utf-8
+Content-Length: 4
+
+true
